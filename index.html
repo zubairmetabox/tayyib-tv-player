@@ -1,0 +1,37 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Tayyib TV player</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{position:absolute;inset:0;width:100%;height:100%}</style>
+</head><body><div id="p"></div>
+<script>
+// Tayyib TV player bridge. The Tizen app embeds this page (it needs a real web origin for YouTube embeds)
+// and drives it with postMessage: {tt:'cmd', cmd:'load'|'play'|'pause'|'seek'|'volume'|'stop', ...}.
+// It reports back {tt:'evt', type:'ready'|'state'|'error'|'time', ...}.
+var player, ready = false, queued = null, timer = null;
+function send(o){ o.tt = 'evt'; try { parent.postMessage(o, '*'); } catch (e) {} }
+var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+s.onerror = function(){ send({type:'error', code:'api_load'}); }; document.head.appendChild(s);
+function onYouTubeIframeAPIReady(){
+  player = new YT.Player('p', { width:'100%', height:'100%',
+    playerVars:{ autoplay:1, controls:0, disablekb:1, fs:0, rel:0, iv_load_policy:3, playsinline:1, modestbranding:1, cc_load_policy:0 },
+    events:{
+      onReady:function(){ ready = true; send({type:'ready'}); if (queued) { handle(queued); queued = null; } },
+      onStateChange:function(e){ send({type:'state', state:e.data, t:player.getCurrentTime(), d:player.getDuration()}); },
+      onError:function(e){ send({type:'error', code:e.data}); }
+    }});
+  timer = setInterval(function(){ if (ready && player.getPlayerState && player.getPlayerState() === 1) send({type:'time', t:player.getCurrentTime(), d:player.getDuration()}); }, 1000);
+}
+function handle(m){
+  if (!ready) { queued = m; return; }
+  switch (m.cmd) {
+    case 'load': player.loadVideoById({videoId:m.id, startSeconds:m.start||0}); break;
+    case 'play': player.playVideo(); break;
+    case 'pause': player.pauseVideo(); break;
+    case 'toggle': player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo(); break;
+    case 'seek': player.seekTo(Math.max(0, player.getCurrentTime() + (m.by||0)), true); break;
+    case 'volume': player.setVolume(m.v); break;
+    case 'stop': player.stopVideo(); break;
+  }
+}
+window.addEventListener('message', function(e){ if (e.data && e.data.tt === 'cmd') handle(e.data); });
+</script></body></html>

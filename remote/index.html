@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Tayyib TV Remote</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="top">
+    <img src="icon-192.png" alt="" class="logo">
+    <div class="brand"><b>Tayyib TV</b><span id="conn" class="conn">Connecting…</span></div>
+    <button class="icon-btn" id="btn-settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></button>
+  </header>
+
+  <main>
+    <!-- NOW -->
+    <section id="tab-now" class="tab active">
+      <div id="now-card" class="card now"></div>
+      <div class="card">
+        <h3>Remote</h3>
+        <div class="dpad">
+          <button data-key="38" class="up">▲</button>
+          <button data-key="37" class="left">◀</button>
+          <button data-key="13" class="ok">OK</button>
+          <button data-key="39" class="right">▶</button>
+          <button data-key="40" class="down">▼</button>
+        </div>
+        <div class="row3">
+          <button data-key="10009" class="pill">↩ Back</button>
+          <button id="btn-home" class="pill">⌂ Home</button>
+          <button data-key="10252" class="pill">⏯ Pause</button>
+        </div>
+        <div class="vol">
+          <button data-vol="down" class="round">−</button>
+          <div class="vol-mid"><small>Volume</small><b id="vol-val">–</b></div>
+          <button data-vol="up" class="round">+</button>
+          <button data-vol="mute" class="round" id="btn-mute">🔇</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Say something on the TV</h3>
+        <div class="msg-quick">
+          <button class="chip" data-msg="Dinner is ready! 🍽️">Dinner</button>
+          <button class="chip" data-msg="Time for Salah 🕌">Salah</button>
+          <button class="chip" data-msg="Bath time! 🛁">Bath</button>
+          <button class="chip" data-msg="Bedtime in 5 minutes 🌙">Bedtime</button>
+        </div>
+        <form id="msg-form" class="inline"><input id="msg-text" placeholder="Type a message…" maxlength="120"><button class="btn">Send</button></form>
+      </div>
+    </section>
+
+    <!-- WATCH -->
+    <section id="tab-watch" class="tab">
+      <div id="chips" class="chips"></div>
+      <div id="videos" class="videos"></div>
+    </section>
+
+    <!-- RULES -->
+    <section id="tab-rules" class="tab">
+      <div class="card lockcard" id="lock-card"></div>
+      <div class="card">
+        <h3>Today</h3>
+        <div class="meter"><div id="usage-bar"></div></div>
+        <p class="dim" id="usage-text">–</p>
+        <button class="pill" id="btn-reset">Reset today's minutes</button>
+      </div>
+      <div class="card">
+        <h3>Daily limit</h3>
+        <div class="seg" id="seg-limit"></div>
+      </div>
+      <div class="card">
+        <h3>TV hours</h3>
+        <p class="dim">Outside these hours Tayyib TV shows a "see you later" screen.</p>
+        <div class="hours"><label>From<input type="time" id="h-from"></label><label>To<input type="time" id="h-to"></label></div>
+        <div class="row2"><button class="btn" id="btn-hours">Save hours</button><button class="pill" id="btn-hours-off">No limit</button></div>
+      </div>
+      <div class="card">
+        <h3>Captions</h3>
+        <div class="seg" id="seg-cc"></div>
+      </div>
+    </section>
+
+    <!-- CHANNELS -->
+    <section id="tab-channels" class="tab">
+      <div class="card">
+        <h3>Approved channels</h3>
+        <p class="dim">The list comes from the Tayyib list account's YouTube subscriptions. Subscribe or unsubscribe there to approve or remove a channel. Here you can hide one on the TV.</p>
+        <div class="row2"><a class="btn" id="yt-link" target="_blank" rel="noopener">Open list account</a><button class="pill" id="btn-refresh">Refresh TV</button></div>
+      </div>
+      <div id="chan-list" class="chan-list"></div>
+      <div class="card">
+        <h3>Add a channel on this TV only</h3>
+        <form id="add-form" class="inline"><input id="add-text" placeholder="@handle or channel link"><button class="btn">Add</button></form>
+        <div id="local-list"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="tab">
+      <div class="card">
+        <h3>Pair with the TV</h3>
+        <p class="dim">On the TV: Parents › Pair a phone shows a 12-letter code.</p>
+        <form id="pair-form" class="stack">
+          <label>TV code<input id="s-code" autocomplete="off" autocapitalize="off" placeholder="abcd efgh jkmn"></label>
+          <label>Your name (shown on the TV with messages)<input id="s-name" placeholder="Papa"></label>
+          <label>YouTube key (for the Watch and Channels tabs)<input id="s-key" autocomplete="off" placeholder="AIza…"></label>
+          <button class="btn">Save</button>
+        </form>
+      </div>
+      <p class="dim center">Tayyib TV Remote · works anywhere with internet · relay ntfy.sh</p>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button data-tab="now" class="active"><svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>Now</button>
+    <button data-tab="watch"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Watch</button>
+    <button data-tab="rules"><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>Rules</button>
+    <button data-tab="channels"><svg viewBox="0 0 24 24"><path d="M20 8H4V6h16v2zm-2-6H6v2h12V2zm4 10v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2zm-6 4l-6-3.27v6.53L16 16z"/></svg>Channels</button>
+  </nav>
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

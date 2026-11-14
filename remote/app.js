@@ -65,6 +65,8 @@
       <div class="ctrls"><button class="round" data-cmd="rw">⏪</button><button class="big" data-cmd="toggle">${p.state === 1 ? '❚❚' : '▶'}</button><button class="round" data-cmd="ff">⏩</button><button class="round" data-cmd="stop">⏹</button></div>`;
     c.querySelectorAll('[data-cmd]').forEach((b) => b.onclick = () => {
       const k = b.dataset.cmd; if (k === 'rw') send({ t: 'seek', by: -10 }); else if (k === 'ff') send({ t: 'seek', by: 10 }); else send({ t: k });
+      if (k === 'toggle' && st && st.playing) { // optimistic: flip now, the TV's status confirms a second later
+        st.playing.pos = pos(); st.at = Date.now(); st.playing.state = st.playing.state === 1 ? 2 : 1; b.textContent = st.playing.state === 1 ? '❚❚' : '▶'; }
     });
     renderNowProgress();
   }

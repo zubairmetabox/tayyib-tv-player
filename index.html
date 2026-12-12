@@ -4,7 +4,7 @@
 <style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}#p{position:absolute;left:0;top:0;width:100%;height:100%}</style>
 </head><body><div id="p"></div>
 <script>
-// Tayyib TV player bridge (v2). The Tizen app embeds this page (YouTube embeds need a real web origin)
+// Tayyib TV player bridge (v3). The Tizen app embeds this page (YouTube embeds need a real web origin)
 // and drives it with postMessage {tt:'cmd', cmd, ...}. Events back: {tt:'evt', type:'ready'|'state'|'error'|'time'|'cc', ...}.
 var player, ready = false, queued = [], ccOn = false;
 function send(o){ o.tt = 'evt'; try { parent.postMessage(o, '*'); } catch (e) {} }
@@ -12,10 +12,22 @@ var s = document.createElement('script'); s.src = 'https://www.youtube.com/ifram
 s.onerror = function(){ send({type:'error', code:'api_load'}); }; document.head.appendChild(s);
 function info(){ return { t: player.getCurrentTime ? player.getCurrentTime() : 0, d: player.getDuration ? player.getDuration() : 0,
   b: player.getVideoLoadedFraction ? player.getVideoLoadedFraction() : 0 }; }
-function captions(on){
-  ccOn = !!on;
+// cc: {on, lang ('en'|'fr'|'ar'|'' = the video's own first track), size (-1..3)}. Older TV apps send {on} only.
+var ccLang = 'en', ccSize = null, ccApplied = false;
+function ccTrack(){
+  var list = []; try { list = player.getOption('captions', 'tracklist') || []; } catch (e) {}
+  if (!list.length) return ccLang ? {languageCode: ccLang, wanted: true} : null; // tracklist not loaded yet: try again on the next API change
+  for (var i = 0; i < list.length; i++) if (ccLang && list[i].languageCode === ccLang) return list[i];
+  for (i = 0; i < list.length; i++) if (ccLang && list[i].languageCode.indexOf(ccLang) === 0) return list[i];
+  return list[0]; // wanted language missing: the video's own subtitles beat none
+}
+function ccApply(){
+  try { if (ccSize != null) player.setOption('captions', 'fontSize', ccSize); var t = ccTrack(); if (t) { player.setOption('captions', 'track', t); ccApplied = !t.wanted;  } } catch (e) {}
+}
+function captions(on, lang, size){
+  ccOn = !!on; if (lang != null) ccLang = lang; if (size != null) ccSize = size; ccApplied = false;
   try {
-    if (ccOn) { player.loadModule('captions'); player.setOption('captions', 'track', {languageCode: 'en'}); }
+    if (ccOn) { player.loadModule('captions'); ccApply(); }
     else { player.setOption('captions', 'track', {}); player.unloadModule('captions'); player.unloadModule('cc'); }
   } catch (e) {}
   send({type:'cc', on: ccOn});
@@ -25,8 +37,8 @@ function onYouTubeIframeAPIReady(){
     playerVars:{ autoplay:1, controls:0, disablekb:1, fs:0, rel:0, iv_load_policy:3, playsinline:1, modestbranding:1, cc_load_policy:0, cc_lang_pref:'en' },
     events:{
       onReady:function(){ ready = true; send({type:'ready'}); var q = queued; queued = []; q.forEach(handle); },
-      onStateChange:function(e){ var o = info(); o.type = 'state'; o.state = e.data; send(o); if (e.data === 1 && !ccOn) captions(false); },
-      onApiChange:function(){ if (!ccOn) captions(false); },
+      onStateChange:function(e){ var o = info(); o.type = 'state'; o.state = e.data; send(o); if (e.data === 1) { if (!ccOn) captions(false); else if (!ccApplied) ccApply(); } },
+      onApiChange:function(){ if (!ccOn) captions(false); else if (!ccApplied) ccApply(); },
       onError:function(e){ send({type:'error', code:e.data}); }
     }});
   setInterval(function(){ if (ready && player.getPlayerState) { var o = info(); o.type = 'time'; o.state = player.getPlayerState(); send(o); } }, 500);
@@ -34,14 +46,15 @@ function onYouTubeIframeAPIReady(){
 function handle(m){
   if (!ready) { queued.push(m); return; }
   switch (m.cmd) {
-    case 'load': player.loadVideoById({videoId:m.id, startSeconds:m.start||0}); break;
+    case 'load': ccApplied = false; player.loadVideoById({videoId:m.id, startSeconds:m.start||0}); break;
     case 'play': player.playVideo(); break;
     case 'pause': player.pauseVideo(); break;
     case 'toggle': player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo(); break;
     case 'seek': player.seekTo(Math.max(0, player.getCurrentTime() + (m.by||0)), true); break;
     case 'seekTo': player.seekTo(Math.max(0, m.t||0), true); break;
     case 'volume': player.setVolume(m.v); break;
-    case 'cc': captions(m.on); break;
+    case 'cc': captions(m.on, m.lang, m.size); break;
+    case 'rate': try { player.setPlaybackRate(m.r || 1); } catch (e) {} break;
     case 'stop': player.stopVideo(); break;
   }
 }
